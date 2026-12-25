@@ -6,7 +6,8 @@ const crypto = require('crypto');
 
 const ROOT_DIR = __dirname;
 const PUBLIC_DIR = path.join(ROOT_DIR, 'public');
-const INTROS_DIR = path.join(ROOT_DIR, 'intros');
+const INTROS_DIR = path.join(PUBLIC_DIR, 'intros');
+const SCHOOLS_MANIFEST_PATH = path.join(PUBLIC_DIR, 'schools.json');
 const UPLOADS_DIR = path.join(ROOT_DIR, 'uploads');
 const OUTPUTS_DIR = path.join(ROOT_DIR, 'outputs');
 
@@ -221,14 +222,26 @@ async function listSchools() {
       code,
       name,
       folderName,
-      relativeFolder: `intros/${folderName}`,
+      relativeFolder: `public/intros/${folderName}`,
       hasVideo: Boolean(video && info),
       introFilename: video ? video.name : null,
       introPath: video ? video.fullPath : null,
+      staticUrl: video && info ? `/intros/${encodeURIComponent(folderName)}/${encodeURIComponent(video.name)}` : null,
       previewUrl: video && info ? `/api/schools/${id}/video?t=${Math.round(video.mtimeMs)}` : null,
       info,
     });
   }
+
+  try {
+    const manifest = schools.map(({ introPath, previewUrl, staticUrl, ...rest }) => ({
+      ...rest,
+      previewUrl: staticUrl,
+    }));
+    fs.writeFileSync(SCHOOLS_MANIFEST_PATH, JSON.stringify({ schools: manifest }, null, 2));
+  } catch {
+    // ignore manifest write issues
+  }
+
   return schools;
 }
 
@@ -614,7 +627,7 @@ const server = http.createServer(async (req, res) => {
         code,
         name,
         folderName,
-        relativeFolder: `intros/${folderName}`,
+        relativeFolder: `public/intros/${folderName}`,
       });
     }
 
@@ -749,7 +762,7 @@ const server = http.createServer(async (req, res) => {
       const introVideo = findLatestIntroVideo(resolvedSchool.folderPath);
       if (!introVideo) {
         return sendJson(res, 400, {
-          error: `No intro video found in folder "intros/${resolvedSchool.folderName}". Please add an intro video to that folder first.`,
+          error: `No intro video found in folder "public/intros/${resolvedSchool.folderName}". Please add an intro video to that folder first.`,
         });
       }
 

@@ -60,10 +60,22 @@ const downloadBtn = document.getElementById('downloadBtn');
 const outputVideo = document.getElementById('outputVideo');
 const outputSpecs = document.getElementById('outputSpecs');
 
+let backendMode = 'server'; // 'server' (local Node) or 'browser' (Vercel static + ffmpeg.wasm)
 let schoolsList = [];
 let selectedSchoolId = null;
+
+// Server mode state
 let currentUploadId = null;
 let pollTimer = null;
+
+// Browser mode state
+let uploadedFileObj = null;
+let uploadedLocalInfo = null;
+let uploadedObjectUrl = null;
+let outputObjectUrl = null;
+const customIntroOverrides = new Map(); // schoolId -> { file, previewUrl, info, introFilename }
+let ffmpegInstance = null;
+let ffmpegCoreLoaded = false;
 
 function formatBytes(bytes) {
   if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
@@ -92,9 +104,9 @@ function renderSpecs(container, info, durationLabel = 'Duration') {
   const audioText = a ? `${a.codec.toUpperCase()} ${Math.round(a.sampleRate / 1000)}kHz` : 'No Audio';
   container.innerHTML = `
     <div class="spec-item"><span>Resolution</span><strong>${v.width} × ${v.height}</strong></div>
-    <div class="spec-item"><span>Frame Rate</span><strong>${v.fps} fps</strong></div>
+    <div class="spec-item"><span>Frame Rate</span><strong>${v.fps || 'Auto'} fps</strong></div>
     <div class="spec-item"><span>${durationLabel}</span><strong>${formatDuration(info.duration)} (${info.duration.toFixed(1)}s)</strong></div>
-    <div class="spec-item"><span>Codec / Size</span><strong>${v.codec.toUpperCase()} · ${audioText} · ${formatBytes(info.size)}</strong></div>
+    <div class="spec-item"><span>Codec / Size</span><strong>${String(v.codec || 'VIDEO').toUpperCase()} · ${audioText} · ${formatBytes(info.size)}</strong></div>
   `;
 }
 
@@ -108,14 +120,37 @@ function clearError(el) {
   el.classList.add('hidden');
 }
 
+function escapeHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function getEffectiveSchool(school) {
+  if (!school) return null;
+  const override = customIntroOverrides.get(school.id);
+  if (!override) return school;
+  return {
+    ...school,
+    hasVideo: true,
+    introFilename: override.introFilename,
+    previewUrl: override.previewUrl,
+    info: override.info,
+    customFile: override.file,
+  };
+}
+
 function getSelectedSchool() {
-  return schoolsList.find((s) => s.id === selectedSchoolId) || null;
+  const base = schoolsList.find((s) => s.id === selectedSchoolId) || null;
+  return getEffectiveSchool(base);
 }
 
 function updateMergeAvailability() {
   const school = getSelectedSchool();
   const hasSchoolVideo = Boolean(school && school.hasVideo);
-  const hasUpload = Boolean(currentUploadId);
+  const hasUpload = backendMode === 'server' ? Boolean(currentUploadId) : Boolean(uploadedFileObj);
 
   mergeBtn.disabled = !(hasSchoolVideo && hasUpload);
 
@@ -136,14 +171,16 @@ function updateMergeAvailability() {
 
 function renderSchoolsGrid() {
   const query = schoolSearch.value.trim().toLowerCase();
-  const filtered = schoolsList.filter((s) => {
-    if (!query) return true;
-    return (
-      s.code.toLowerCase().includes(query) ||
-      s.name.toLowerCase().includes(query) ||
-      s.folderName.toLowerCase().includes(query)
-    );
-  });
+  const filtered = schoolsList
+    .map((s) => getEffectiveSchool(s))
+    .filter((s) => {
+      if (!query) return true;
+      return (
+        s.code.toLowerCase().includes(query) ||
+        s.name.toLowerCase().includes(query) ||
+        s.folderName.toLowerCase().includes(query)
+      );
+    });
 
   if (filtered.length === 0) {
     schoolsGrid.innerHTML = `<p class="muted">No matching schools found.</p>`;
@@ -159,7 +196,7 @@ function renderSchoolsGrid() {
     btn.setAttribute('aria-selected', s.id === selectedSchoolId ? 'true' : 'false');
 
     const badgeClass = s.hasVideo ? 'ready' : 'missing';
-    const badgeLabel = s.hasVideo ? `Ready (${s.info.duration.toFixed(1)}s)` : 'Needs Intro';
+    const badgeLabel = s.hasVideo ? `Ready (${Number(s.info?.duration || 0).toFixed(1)}s)` : 'Needs Intro';
     const fileLine = s.hasVideo ? s.introFilename : `Folder: ${s.relativeFolder}`;
 
     btn.innerHTML = `
@@ -174,14 +211,6 @@ function renderSchoolsGrid() {
     btn.addEventListener('click', () => selectSchool(s.id));
     schoolsGrid.appendChild(btn);
   }
-}
-
-function escapeHtml(str) {
-  return String(str || '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
 }
 
 function selectSchool(schoolId) {
@@ -227,10 +256,32 @@ function selectSchool(schoolId) {
 }
 
 async function loadSchools(preferredId = null) {
+  clearError(introError);
   try {
-    const res = await fetch('/api/schools');
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || 'Failed to load schools');
+    let data = null;
+    try {
+      const apiRes = await fetch('/api/schools');
+      const contentType = apiRes.headers.get('content-type') || '';
+      if (apiRes.ok && contentType.includes('application/json')) {
+        data = await apiRes.json();
+        backendMode = 'server';
+      }
+    } catch {
+      // ignore and fall back to static schools.json
+    }
+
+    if (!data) {
+      const staticRes = await fetch('/schools.json', { cache: 'no-store' });
+      const staticType = staticRes.headers.get('content-type') || '';
+      if (!staticRes.ok || !staticType.includes('application/json')) {
+        throw new Error('Could not load school list (/api/schools or /schools.json).');
+      }
+      data = await staticRes.json();
+      backendMode = 'browser';
+    }
+
+    toggleAddSchoolBtn.classList.toggle('hidden', backendMode !== 'server');
+    refreshSchoolsBtn.classList.toggle('hidden', backendMode !== 'server');
 
     schoolsList = data.schools || [];
 
@@ -251,11 +302,65 @@ async function loadSchools(preferredId = null) {
   }
 }
 
-function uploadSchoolIntro(file) {
+function readBrowserVideoMetadata(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const tempVid = document.createElement('video');
+    tempVid.preload = 'metadata';
+    tempVid.onloadedmetadata = () => {
+      const width = tempVid.videoWidth || 1920;
+      const height = tempVid.videoHeight || 1080;
+      const duration = Number.isFinite(tempVid.duration) ? tempVid.duration : 0;
+      URL.revokeObjectURL(url);
+      resolve({
+        duration,
+        size: file.size,
+        video: {
+          codec: file.name.toLowerCase().endsWith('.webm') ? 'vp9' : 'h264',
+          width,
+          height,
+          fps: 30,
+        },
+        audio: {
+          codec: 'aac',
+          sampleRate: 48000,
+          channels: 2,
+        },
+      });
+    };
+    tempVid.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error('Browser could not read video metadata. Please select a valid MP4/MOV/WebM video.'));
+    };
+    tempVid.src = url;
+  });
+}
+
+async function uploadSchoolIntro(file) {
   const school = getSelectedSchool();
   if (!school || !file) return;
 
   clearError(introError);
+
+  if (backendMode === 'browser') {
+    try {
+      const info = await readBrowserVideoMetadata(file);
+      const prev = customIntroOverrides.get(school.id);
+      if (prev?.previewUrl) URL.revokeObjectURL(prev.previewUrl);
+      const previewUrl = URL.createObjectURL(file);
+      customIntroOverrides.set(school.id, {
+        file,
+        previewUrl,
+        info,
+        introFilename: file.name,
+      });
+      selectSchool(school.id);
+    } catch (err) {
+      showError(introError, err.message);
+    }
+    return;
+  }
+
   introDropzone.classList.add('hidden');
   introVideoFrame.classList.add('hidden');
   introSpecs.classList.add('hidden');
@@ -302,7 +407,6 @@ function uploadSchoolIntro(file) {
   xhr.send(file);
 }
 
-// Intro dropzone & update button
 updateIntroBtn.addEventListener('click', () => introFileInput.click());
 introDropzone.addEventListener('click', () => introFileInput.click());
 introDropzone.addEventListener('keydown', (e) => {
@@ -329,7 +433,6 @@ introDropzone.addEventListener('drop', (e) => {
   if (file) uploadSchoolIntro(file);
 });
 
-// Add new school folder UI
 toggleAddSchoolBtn.addEventListener('click', () => {
   addSchoolForm.classList.toggle('hidden');
   if (!addSchoolForm.classList.contains('hidden')) newSchoolCode.focus();
@@ -362,9 +465,15 @@ addSchoolForm.addEventListener('submit', async (e) => {
 schoolSearch.addEventListener('input', renderSchoolsGrid);
 refreshSchoolsBtn.addEventListener('click', () => loadSchools(selectedSchoolId));
 
-// Main Video Upload (Clip 2)
 function resetUploadUI() {
   currentUploadId = null;
+  uploadedFileObj = null;
+  uploadedLocalInfo = null;
+  if (uploadedObjectUrl) {
+    URL.revokeObjectURL(uploadedObjectUrl);
+    uploadedObjectUrl = null;
+  }
+
   uploadTitle.textContent = 'Upload Your Video';
   seqUploadName.textContent = 'Waiting for upload...';
   seqUploadNode.classList.remove('active', 'done');
@@ -384,7 +493,7 @@ function resetUploadUI() {
   updateMergeAvailability();
 }
 
-function uploadFile(file) {
+async function uploadFile(file) {
   if (!file) return;
 
   clearError(uploadError);
@@ -394,6 +503,32 @@ function uploadFile(file) {
   dropzone.classList.add('hidden');
   uploadVideoFrame.classList.add('hidden');
   uploadSpecs.classList.add('hidden');
+
+  if (backendMode === 'browser') {
+    try {
+      const info = await readBrowserVideoMetadata(file);
+      if (uploadedObjectUrl) URL.revokeObjectURL(uploadedObjectUrl);
+      uploadedObjectUrl = URL.createObjectURL(file);
+      uploadedFileObj = file;
+      uploadedLocalInfo = info;
+
+      uploadTitle.textContent = file.name;
+      seqUploadName.textContent = `${file.name} (${info.video.width}×${info.video.height})`;
+      seqUploadNode.classList.add('done');
+
+      uploadVideo.src = uploadedObjectUrl;
+      uploadVideoFrame.classList.remove('hidden');
+      uploadSpecs.classList.remove('hidden');
+      changeVideoBtn.classList.remove('hidden');
+      renderSpecs(uploadSpecs, info);
+      updateMergeAvailability();
+    } catch (err) {
+      dropzone.classList.remove('hidden');
+      showError(uploadError, err.message);
+    }
+    return;
+  }
+
   uploadProgressPanel.classList.remove('hidden');
   uploadProgressBar.style.width = '0%';
   uploadProgressPct.textContent = '0%';
@@ -482,9 +617,310 @@ changeVideoBtn.addEventListener('click', () => {
   fileInput.click();
 });
 
+// --- Browser FFmpeg Engine (used on Vercel / static hosting) ---
+async function fetchAsBlobUrl(url, mimeType) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Failed to fetch ${url} (${res.status})`);
+  const buf = await res.arrayBuffer();
+  return URL.createObjectURL(new Blob([buf], { type: mimeType }));
+}
+
+async function ensureBrowserFfmpeg(onStatus) {
+  if (!window.FFmpegWASM?.FFmpeg) {
+    throw new Error('In-browser video engine failed to load (/vendor/ffmpeg/ffmpeg.js).');
+  }
+  if (!ffmpegInstance) {
+    ffmpegInstance = new window.FFmpegWASM.FFmpeg();
+  }
+  if (!ffmpegCoreLoaded) {
+    onStatus('Loading FFmpeg engine in browser (first run ~32 MB)...', 5);
+    const base = 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd';
+    const [coreURL, wasmURL] = await Promise.all([
+      fetchAsBlobUrl(`${base}/ffmpeg-core.js`, 'text/javascript'),
+      fetchAsBlobUrl(`${base}/ffmpeg-core.wasm`, 'application/wasm'),
+    ]);
+    await ffmpegInstance.load({ coreURL, wasmURL });
+    ffmpegCoreLoaded = true;
+  }
+  return ffmpegInstance;
+}
+
+function makeEven(n) {
+  const rounded = Math.max(2, Math.round(n));
+  return rounded % 2 === 0 ? rounded : rounded + 1;
+}
+
+function parseFfmpegStreamInfo(logs, fallbackInfo) {
+  const text = logs.join('\n');
+  const vMatch = text.match(/Stream #0:\d+.*Video:\s*([a-zA-Z0-9_]+)[^\n]*/);
+  const aMatch = text.match(/Stream #0:\d+.*Audio:\s*([a-zA-Z0-9_]+)[^\n]*/);
+
+  let width = fallbackInfo.video.width;
+  let height = fallbackInfo.video.height;
+  let fps = fallbackInfo.video.fps || 30;
+  let videoCodec = fallbackInfo.video.codec || 'h264';
+  let pixFmt = 'yuv420p';
+
+  if (vMatch) {
+    videoCodec = vMatch[1].toLowerCase();
+    const dimMatch = vMatch[0].match(/,\s*(\d{2,5})x(\d{2,5})/);
+    if (dimMatch) {
+      width = Number(dimMatch[1]);
+      height = Number(dimMatch[2]);
+    }
+    const fpsMatch = vMatch[0].match(/,\s*(\d+(?:\.\d+)?)\s*fps/);
+    if (fpsMatch) {
+      fps = Number(fpsMatch[1]);
+    }
+    const pixMatch = vMatch[0].match(/,\s*(yuv[a-z0-9]+)/i);
+    if (pixMatch) {
+      pixFmt = pixMatch[1].toLowerCase();
+    }
+  }
+
+  let audio = null;
+  if (aMatch) {
+    const rateMatch = aMatch[0].match(/(\d+)\s*Hz/i);
+    const channels = /mono/i.test(aMatch[0]) ? 1 : 2;
+    audio = {
+      codec: aMatch[1].toLowerCase(),
+      sampleRate: rateMatch ? Number(rateMatch[1]) : 48000,
+      channels,
+    };
+  }
+
+  return {
+    duration: fallbackInfo.duration,
+    size: fallbackInfo.size,
+    video: { codec: videoCodec, width, height, fps, pixFmt },
+    audio,
+  };
+}
+
+async function runBrowserMerge(school, file, qualityMode) {
+  const setProgress = (label, pct) => {
+    mergeStageLabel.textContent = label;
+    const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+    mergeProgressPct.textContent = `${clamped}%`;
+    mergeProgressBar.style.width = `${clamped}%`;
+  };
+
+  const ffmpeg = await ensureBrowserFfmpeg(setProgress);
+
+  const logs = [];
+  let progressHandler = null;
+  const logHandler = ({ message }) => {
+    if (message) logs.push(message);
+  };
+  ffmpeg.on('log', logHandler);
+
+  try {
+    setProgress(`Loading ${school.code} intro video...`, 12);
+    const introBytes = school.customFile
+      ? new Uint8Array(await school.customFile.arrayBuffer())
+      : new Uint8Array(await (await fetch(school.previewUrl)).arrayBuffer());
+
+    setProgress('Reading your uploaded video...', 18);
+    const uploadBytes = new Uint8Array(await file.arrayBuffer());
+    const extMatch = file.name.match(/\.[^.]+$/);
+    const uploadExt = extMatch ? extMatch[0].toLowerCase() : '.mp4';
+    const inputName = `input_upload${uploadExt}`;
+
+    await ffmpeg.writeFile('intro.mp4', introBytes);
+    await ffmpeg.writeFile(inputName, uploadBytes);
+
+    // Probe uploaded file via ffmpeg -i log output
+    logs.length = 0;
+    await ffmpeg.exec(['-i', inputName]);
+    const probedUpload = parseFfmpegStreamInfo(logs, uploadedLocalInfo);
+
+    const targetWidth = makeEven(probedUpload.video.width);
+    const targetHeight = makeEven(probedUpload.video.height);
+    const targetFps = probedUpload.video.fps > 0 && probedUpload.video.fps <= 120 ? probedUpload.video.fps : 30;
+    const targetSampleRate = probedUpload.audio && [44100, 48000].includes(probedUpload.audio.sampleRate)
+      ? probedUpload.audio.sampleRate
+      : 48000;
+    const targetChannels = probedUpload.audio && probedUpload.audio.channels === 1 ? 1 : 2;
+    const targetChannelLayout = targetChannels === 1 ? 'mono' : 'stereo';
+
+    const canStreamCopy =
+      qualityMode === 'auto' &&
+      probedUpload.video.codec === 'h264' &&
+      probedUpload.video.pixFmt.startsWith('yuv420p') &&
+      probedUpload.audio &&
+      probedUpload.audio.codec === 'aac' &&
+      [44100, 48000].includes(probedUpload.audio.sampleRate) &&
+      [1, 2].includes(probedUpload.audio.channels);
+
+    let methodUsed = '';
+    let mergedOk = false;
+
+    if (canStreamCopy) {
+      try {
+        setProgress(`Adapting ${school.code} intro to ${targetWidth}×${targetHeight} @ ${targetFps}fps...`, 25);
+        progressHandler = ({ progress }) => {
+          if (Number.isFinite(progress)) setProgress(`Adapting ${school.code} intro...`, 25 + progress * 40);
+        };
+        ffmpeg.on('progress', progressHandler);
+
+        const introVf = [
+          `scale=${targetWidth}:${targetHeight}:force_original_aspect_ratio=decrease`,
+          `pad=${targetWidth}:${targetHeight}:(ow-iw)/2:(oh-ih)/2:black`,
+          'setsar=1',
+          `fps=${targetFps}`,
+          'format=yuv420p',
+        ].join(',');
+
+        const r1 = await ffmpeg.exec([
+          '-y',
+          '-i', 'intro.mp4',
+          '-vf', introVf,
+          '-c:v', 'libx264',
+          '-preset', 'veryfast',
+          '-crf', '15',
+          '-pix_fmt', 'yuv420p',
+          '-af', `aresample=${targetSampleRate},aformat=sample_rates=${targetSampleRate}:channel_layouts=${targetChannelLayout}`,
+          '-c:a', 'aac',
+          '-b:a', '256k',
+          '-ar', String(targetSampleRate),
+          '-ac', String(targetChannels),
+          '-f', 'mpegts',
+          '-mpegts_copyts', '1',
+          'intro.ts',
+        ]);
+        ffmpeg.off('progress', progressHandler);
+        progressHandler = null;
+        if (r1 !== 0) throw new Error('Intro TS preparation failed');
+
+        setProgress('Packaging your uploaded video losslessly (zero re-encoding)...', 70);
+        const r2 = await ffmpeg.exec([
+          '-y',
+          '-i', inputName,
+          '-c:v', 'copy',
+          '-c:a', 'copy',
+          '-bsf:v', 'h264_mp4toannexb',
+          '-f', 'mpegts',
+          'main.ts',
+        ]);
+        if (r2 !== 0) throw new Error('Main TS remux failed');
+
+        setProgress(`Joining ${school.code} intro + your video...`, 85);
+        const r3 = await ffmpeg.exec([
+          '-y',
+          '-i', 'concat:intro.ts|main.ts',
+          '-c', 'copy',
+          '-bsf:a', 'aac_adtstoasc',
+          '-movflags', '+faststart',
+          'output.mp4',
+        ]);
+        if (r3 !== 0) throw new Error('Concat failed');
+
+        methodUsed = 'Lossless Stream Copy in Browser (Uploaded video untouched bit-for-bit)';
+        mergedOk = true;
+      } catch {
+        if (progressHandler) {
+          ffmpeg.off('progress', progressHandler);
+          progressHandler = null;
+        }
+        try { await ffmpeg.deleteFile('intro.ts'); } catch {}
+        try { await ffmpeg.deleteFile('main.ts'); } catch {}
+        try { await ffmpeg.deleteFile('output.mp4'); } catch {}
+      }
+    }
+
+    if (!mergedOk) {
+      setProgress(`Merging ${school.code} intro + your video at ${targetWidth}×${targetHeight}...`, 25);
+      progressHandler = ({ progress }) => {
+        if (Number.isFinite(progress)) setProgress('Encoding merged video...', 25 + progress * 70);
+      };
+      ffmpeg.on('progress', progressHandler);
+
+      const v0 = `[0:v]scale=${targetWidth}:${targetHeight}:force_original_aspect_ratio=decrease,pad=${targetWidth}:${targetHeight}:(ow-iw)/2:(oh-ih)/2:black,setsar=1,fps=${targetFps},format=yuv420p[v0]`;
+      const v1 = `[1:v]scale=${targetWidth}:${targetHeight}:force_original_aspect_ratio=decrease,pad=${targetWidth}:${targetHeight}:(ow-iw)/2:(oh-ih)/2:black,setsar=1,fps=${targetFps},format=yuv420p[v1]`;
+      const a0 = `[0:a]aresample=${targetSampleRate},aformat=sample_rates=${targetSampleRate}:channel_layouts=${targetChannelLayout}[a0]`;
+      const a1 = probedUpload.audio
+        ? `[1:a]aresample=${targetSampleRate},aformat=sample_rates=${targetSampleRate}:channel_layouts=${targetChannelLayout}[a1]`
+        : `anullsrc=channel_layout=${targetChannelLayout}:sample_rate=${targetSampleRate}:d=${probedUpload.duration.toFixed(3)}[a1]`;
+
+      const filterComplex = `${v0};${v1};${a0};${a1};[v0][a0][v1][a1]concat=n=2:v=1:a=1[outv][outa]`;
+      const r = await ffmpeg.exec([
+        '-y',
+        '-i', 'intro.mp4',
+        '-i', inputName,
+        '-filter_complex', filterComplex,
+        '-map', '[outv]',
+        '-map', '[outa]',
+        '-c:v', 'libx264',
+        '-preset', 'veryfast',
+        '-crf', '15',
+        '-pix_fmt', 'yuv420p',
+        '-c:a', 'aac',
+        '-b:a', '256k',
+        '-ar', String(targetSampleRate),
+        '-ac', String(targetChannels),
+        '-movflags', '+faststart',
+        'output.mp4',
+      ]);
+      ffmpeg.off('progress', progressHandler);
+      progressHandler = null;
+      if (r !== 0) {
+        throw new Error('In-browser FFmpeg merge failed. Please try a standard MP4 file.');
+      }
+      methodUsed = 'Visually Lossless Re-encode in Browser (CRF 15, Matched Resolution & FPS)';
+    }
+
+    setProgress('Finalizing download...', 97);
+    const outData = await ffmpeg.readFile('output.mp4');
+    const outBlob = new Blob([outData.buffer], { type: 'video/mp4' });
+    if (outputObjectUrl) URL.revokeObjectURL(outputObjectUrl);
+    outputObjectUrl = URL.createObjectURL(outBlob);
+
+    const safeBase = file.name.replace(/\.[^.]+$/, '').replace(/[^a-zA-Z0-9._-]/g, '_') || 'video';
+    const safeCode = school.code.replace(/[^a-zA-Z0-9._-]/g, '_') || 'School';
+    const outputFilename = `${safeCode}_${safeBase}.mp4`;
+
+    const outInfo = {
+      duration: Number(school.info?.duration || 10) + Number(probedUpload.duration || 0),
+      size: outBlob.size,
+      video: {
+        codec: 'h264',
+        width: targetWidth,
+        height: targetHeight,
+        fps: targetFps,
+      },
+      audio: {
+        codec: 'aac',
+        sampleRate: targetSampleRate,
+        channels: targetChannels,
+      },
+    };
+
+    mergeProgressPanel.classList.add('hidden');
+    seqOutputNode.classList.remove('active');
+    seqOutputNode.classList.add('done');
+    seqOutputName.textContent = outputFilename;
+
+    outputFilenameHeading.textContent = outputFilename;
+    methodUsedText.textContent = methodUsed;
+    downloadBtn.href = outputObjectUrl;
+    downloadBtn.setAttribute('download', outputFilename);
+    outputVideo.src = outputObjectUrl;
+    renderSpecs(outputSpecs, outInfo, 'Total Duration');
+    resultPanel.classList.remove('hidden');
+  } finally {
+    ffmpeg.off('log', logHandler);
+    if (progressHandler) ffmpeg.off('progress', progressHandler);
+    for (const f of ['intro.mp4', 'intro.ts', 'main.ts', 'output.mp4', inputName]) {
+      try { await ffmpeg.deleteFile(f); } catch {}
+    }
+  }
+}
+
 async function startMerge() {
   const school = getSelectedSchool();
-  if (!currentUploadId || !school || !school.hasVideo) return;
+  const hasUpload = backendMode === 'server' ? Boolean(currentUploadId) : Boolean(uploadedFileObj);
+  if (!hasUpload || !school || !school.hasVideo) return;
+
   clearError(mergeError);
   resultPanel.classList.add('hidden');
 
@@ -496,6 +932,19 @@ async function startMerge() {
   mergeProgressBar.style.width = '0%';
   seqOutputNode.classList.remove('done');
   seqOutputNode.classList.add('active');
+
+  if (backendMode === 'browser') {
+    try {
+      await runBrowserMerge(school, uploadedFileObj, selectedMode);
+    } catch (err) {
+      mergeProgressPanel.classList.add('hidden');
+      seqOutputNode.classList.remove('active');
+      showError(mergeError, err.message || 'Merge failed');
+    } finally {
+      updateMergeAvailability();
+    }
+    return;
+  }
 
   try {
     const res = await fetch('/api/merge', {

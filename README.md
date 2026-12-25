@@ -17,11 +17,8 @@ Web application to prepend a selected school's intro video in front of an upload
 
 ## Quick Start
 
-1. Place each school's intro video inside its folder under `intros/` (or upload/update it directly from the web UI).
-2. Start the server:
-   - Double-click `start.bat`, **or**
-   - Run:
-     ```bash
-     node server.js
-     ```
-3. Open **http://localhost:3000** in your browser.
+1. Each school's intro video lives in its folder under `public/intros/` (all 10 schools are pre-configured, and `public/schools.json` is kept in sync automatically when running locally).
+2. **Local Mode (Fast Native FFmpeg)**:
+   - Double-click `start.bat`, **or** run `node server.js` and open **http://localhost:3000**.
+3. **Vercel / Static Hosting Mode**:
+   - Deploy directly to Vercel (`public/` is served automatically via `vercel.json`). When `/api/schools` is not present, the app automatically switches to `/schools.json` + in-browser `ffmpeg.wasm` so uploads and merges run right in the browser with no file-size upload limits.

@@ -1,0 +1,354 @@
+{
+  "schools": [
+    {
+      "id": "MDFfVEFMUyAtIFRoZSBBc2hvayBMZXlsYW5kIFNjaG9vbA",
+      "code": "TALS",
+      "name": "The Ashok Leyland School",
+      "folderName": "01_TALS - The Ashok Leyland School",
+      "relativeFolder": "public/intros/01_TALS - The Ashok Leyland School",
+      "hasVideo": true,
+      "introFilename": "BoardPrep_360_AshokLeyland_HD.mp4",
+      "info": {
+        "duration": 10,
+        "size": 7906211,
+        "bitRate": 6324968,
+        "formatName": "mov,mp4,m4a,3gp,3g2,mj2",
+        "video": {
+          "codec": "h264",
+          "profile": "High",
+          "width": 1920,
+          "height": 1080,
+          "pixFmt": "yuv420p",
+          "fps": 24,
+          "fpsRaw": "24/1",
+          "bitRate": 6068252,
+          "sar": "1:1"
+        },
+        "audio": {
+          "codec": "aac",
+          "profile": "LC",
+          "sampleRate": 48000,
+          "channels": 2,
+          "channelLayout": "stereo",
+          "bitRate": 249494
+        }
+      },
+      "previewUrl": "/intros/01_TALS%20-%20The%20Ashok%20Leyland%20School/BoardPrep_360_AshokLeyland_HD.mp4"
+    },
+    {
+      "id": "MDJfVEVBIC0gVGhlIEVhcm5lc3QgQWNhZGVteQ",
+      "code": "TEA",
+      "name": "The Earnest Academy",
+      "folderName": "02_TEA - The Earnest Academy",
+      "relativeFolder": "public/intros/02_TEA - The Earnest Academy",
+      "hasVideo": true,
+      "introFilename": "BoardPrepThe_Earnest_Academy_HD.mp4",
+      "info": {
+        "duration": 10,
+        "size": 7960698,
+        "bitRate": 6368558,
+        "formatName": "mov,mp4,m4a,3gp,3g2,mj2",
+        "video": {
+          "codec": "h264",
+          "profile": "High",
+          "width": 1920,
+          "height": 1080,
+          "pixFmt": "yuv420p",
+          "fps": 24,
+          "fpsRaw": "24/1",
+          "bitRate": 6111807,
+          "sar": "1:1"
+        },
+        "audio": {
+          "codec": "aac",
+          "profile": "LC",
+          "sampleRate": 48000,
+          "channels": 2,
+          "channelLayout": "stereo",
+          "bitRate": 249494
+        }
+      },
+      "previewUrl": "/intros/02_TEA%20-%20The%20Earnest%20Academy/BoardPrepThe_Earnest_Academy_HD.mp4"
+    },
+    {
+      "id": "MDNfTVZNIC0gTWFoYXJpc2hpIFZpZHlhIE1hbmRpciBFcm9kZQ",
+      "code": "MVM",
+      "name": "Maharishi Vidya Mandir Erode",
+      "folderName": "03_MVM - Maharishi Vidya Mandir Erode",
+      "relativeFolder": "public/intros/03_MVM - Maharishi Vidya Mandir Erode",
+      "hasVideo": true,
+      "introFilename": "BoardPrep_360_MVM_HD.mp4",
+      "info": {
+        "duration": 10,
+        "size": 5249261,
+        "bitRate": 4199408,
+        "formatName": "mov,mp4,m4a,3gp,3g2,mj2",
+        "video": {
+          "codec": "h264",
+          "profile": "High",
+          "width": 1920,
+          "height": 1080,
+          "pixFmt": "yuv420p",
+          "fps": 24,
+          "fpsRaw": "24/1",
+          "bitRate": 3942704,
+          "sar": "1:1"
+        },
+        "audio": {
+          "codec": "aac",
+          "profile": "LC",
+          "sampleRate": 48000,
+          "channels": 2,
+          "channelLayout": "stereo",
+          "bitRate": 249494
+        }
+      },
+      "previewUrl": "/intros/03_MVM%20-%20Maharishi%20Vidya%20Mandir%20Erode/BoardPrep_360_MVM_HD.mp4"
+    },
+    {
+      "id": "MDRfQUlBIC0gQWR2YWl0aCBJbnRlcm5hdGlvbmFsIEFjYWRlbXk",
+      "code": "AIA",
+      "name": "Advaith International Academy",
+      "folderName": "04_AIA - Advaith International Academy",
+      "relativeFolder": "public/intros/04_AIA - Advaith International Academy",
+      "hasVideo": true,
+      "introFilename": "BoardPrep_360_Advaith_HD.mp4",
+      "info": {
+        "duration": 10,
+        "size": 7922896,
+        "bitRate": 6338316,
+        "formatName": "mov,mp4,m4a,3gp,3g2,mj2",
+        "video": {
+          "codec": "h264",
+          "profile": "High",
+          "width": 1920,
+          "height": 1080,
+          "pixFmt": "yuv420p",
+          "fps": 24,
+          "fpsRaw": "24/1",
+          "bitRate": 6081612,
+          "sar": "1:1"
+        },
+        "audio": {
+          "codec": "aac",
+          "profile": "LC",
+          "sampleRate": 48000,
+          "channels": 2,
+          "channelLayout": "stereo",
+          "bitRate": 249494
+        }
+      },
+      "previewUrl": "/intros/04_AIA%20-%20Advaith%20International%20Academy/BoardPrep_360_Advaith_HD.mp4"
+    },
+    {
+      "id": "MDVfS1NSIC0gS1NSIEFrc2hhcmEgQWNhZGVteQ",
+      "code": "KSR",
+      "name": "KSR Akshara Academy",
+      "folderName": "05_KSR - KSR Akshara Academy",
+      "relativeFolder": "public/intros/05_KSR - KSR Akshara Academy",
+      "hasVideo": true,
+      "introFilename": "BoardPrep_360_KSR_Akshara_HD.mp4",
+      "info": {
+        "duration": 10,
+        "size": 7892484,
+        "bitRate": 6313987,
+        "formatName": "mov,mp4,m4a,3gp,3g2,mj2",
+        "video": {
+          "codec": "h264",
+          "profile": "High",
+          "width": 1920,
+          "height": 1080,
+          "pixFmt": "yuv420p",
+          "fps": 24,
+          "fpsRaw": "24/1",
+          "bitRate": 6057283,
+          "sar": "1:1"
+        },
+        "audio": {
+          "codec": "aac",
+          "profile": "LC",
+          "sampleRate": 48000,
+          "channels": 2,
+          "channelLayout": "stereo",
+          "bitRate": 249494
+        }
+      },
+      "previewUrl": "/intros/05_KSR%20-%20KSR%20Akshara%20Academy/BoardPrep_360_KSR_Akshara_HD.mp4"
+    },
+    {
+      "id": "MDZfS0NTIC0gS2lkcyBDbHViIFNjaG9vbA",
+      "code": "KCS",
+      "name": "Kids Club School",
+      "folderName": "06_KCS - Kids Club School",
+      "relativeFolder": "public/intros/06_KCS - Kids Club School",
+      "hasVideo": true,
+      "introFilename": "BoardPrep_360_KidsClub_Sharp_HD.mp4",
+      "info": {
+        "duration": 10,
+        "size": 7883760,
+        "bitRate": 6307008,
+        "formatName": "mov,mp4,m4a,3gp,3g2,mj2",
+        "video": {
+          "codec": "h264",
+          "profile": "High",
+          "width": 1920,
+          "height": 1080,
+          "pixFmt": "yuv420p",
+          "fps": 24,
+          "fpsRaw": "24/1",
+          "bitRate": 6050291,
+          "sar": "1:1"
+        },
+        "audio": {
+          "codec": "aac",
+          "profile": "LC",
+          "sampleRate": 48000,
+          "channels": 2,
+          "channelLayout": "stereo",
+          "bitRate": 249494
+        }
+      },
+      "previewUrl": "/intros/06_KCS%20-%20Kids%20Club%20School/BoardPrep_360_KidsClub_Sharp_HD.mp4"
+    },
+    {
+      "id": "MDdfVklTIC0gVmFhc2F2aSBJbnRlcm5hdGlvbmFsIFNjaG9vbA",
+      "code": "VIS",
+      "name": "Vaasavi International School",
+      "folderName": "07_VIS - Vaasavi International School",
+      "relativeFolder": "public/intros/07_VIS - Vaasavi International School",
+      "hasVideo": true,
+      "introFilename": "BoardPrep_360_Vaasavi_HD.mp4",
+      "info": {
+        "duration": 10,
+        "size": 7949930,
+        "bitRate": 6359944,
+        "formatName": "mov,mp4,m4a,3gp,3g2,mj2",
+        "video": {
+          "codec": "h264",
+          "profile": "High",
+          "width": 1920,
+          "height": 1080,
+          "pixFmt": "yuv420p",
+          "fps": 24,
+          "fpsRaw": "24/1",
+          "bitRate": 6103227,
+          "sar": "1:1"
+        },
+        "audio": {
+          "codec": "aac",
+          "profile": "LC",
+          "sampleRate": 48000,
+          "channels": 2,
+          "channelLayout": "stereo",
+          "bitRate": 249494
+        }
+      },
+      "previewUrl": "/intros/07_VIS%20-%20Vaasavi%20International%20School/BoardPrep_360_Vaasavi_HD.mp4"
+    },
+    {
+      "id": "MDhfVFBTIC0gVGFnb3JlIFB1YmxpYyBTY2hvb2w",
+      "code": "TPS",
+      "name": "Tagore Public School",
+      "folderName": "08_TPS - Tagore Public School",
+      "relativeFolder": "public/intros/08_TPS - Tagore Public School",
+      "hasVideo": true,
+      "introFilename": "BoardPrep_360_Tagore_HD.mp4",
+      "info": {
+        "duration": 10,
+        "size": 7915039,
+        "bitRate": 6332031,
+        "formatName": "mov,mp4,m4a,3gp,3g2,mj2",
+        "video": {
+          "codec": "h264",
+          "profile": "High",
+          "width": 1920,
+          "height": 1080,
+          "pixFmt": "yuv420p",
+          "fps": 24,
+          "fpsRaw": "24/1",
+          "bitRate": 6075327,
+          "sar": "1:1"
+        },
+        "audio": {
+          "codec": "aac",
+          "profile": "LC",
+          "sampleRate": 48000,
+          "channels": 2,
+          "channelLayout": "stereo",
+          "bitRate": 249494
+        }
+      },
+      "previewUrl": "/intros/08_TPS%20-%20Tagore%20Public%20School/BoardPrep_360_Tagore_HD.mp4"
+    },
+    {
+      "id": "MDlfUlBTIC0gUm95YWwgUGFyayBTY2hvb2w",
+      "code": "RPS",
+      "name": "Royal Park School",
+      "folderName": "09_RPS - Royal Park School",
+      "relativeFolder": "public/intros/09_RPS - Royal Park School",
+      "hasVideo": true,
+      "introFilename": "BoardPrep_360_RoyalPark_HD.mp4",
+      "info": {
+        "duration": 10,
+        "size": 7910559,
+        "bitRate": 6328447,
+        "formatName": "mov,mp4,m4a,3gp,3g2,mj2",
+        "video": {
+          "codec": "h264",
+          "profile": "High",
+          "width": 1920,
+          "height": 1080,
+          "pixFmt": "yuv420p",
+          "fps": 24,
+          "fpsRaw": "24/1",
+          "bitRate": 6071736,
+          "sar": "1:1"
+        },
+        "audio": {
+          "codec": "aac",
+          "profile": "LC",
+          "sampleRate": 48000,
+          "channels": 2,
+          "channelLayout": "stereo",
+          "bitRate": 249494
+        }
+      },
+      "previewUrl": "/intros/09_RPS%20-%20Royal%20Park%20School/BoardPrep_360_RoyalPark_HD.mp4"
+    },
+    {
+      "id": "MTBfVE5BIC0gVGhlIE5hdm9kYXlhIEFjYWRlbXk",
+      "code": "TNA",
+      "name": "The Navodaya Academy",
+      "folderName": "10_TNA - The Navodaya Academy",
+      "relativeFolder": "public/intros/10_TNA - The Navodaya Academy",
+      "hasVideo": true,
+      "introFilename": "BoardPrep_360_Navodaya_HD.mp4",
+      "info": {
+        "duration": 10,
+        "size": 7920715,
+        "bitRate": 6336572,
+        "formatName": "mov,mp4,m4a,3gp,3g2,mj2",
+        "video": {
+          "codec": "h264",
+          "profile": "High",
+          "width": 1920,
+          "height": 1080,
+          "pixFmt": "yuv420p",
+          "fps": 24,
+          "fpsRaw": "24/1",
+          "bitRate": 6079868,
+          "sar": "1:1"
+        },
+        "audio": {
+          "codec": "aac",
+          "profile": "LC",
+          "sampleRate": 48000,
+          "channels": 2,
+          "channelLayout": "stereo",
+          "bitRate": 249494
+        }
+      },
+      "previewUrl": "/intros/10_TNA%20-%20The%20Navodaya%20Academy/BoardPrep_360_Navodaya_HD.mp4"
+    }
+  ]
+}

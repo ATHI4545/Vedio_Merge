@@ -1,0 +1,17 @@
+{
+  "outputDirectory": "public",
+  "headers": [
+    {
+      "source": "/schools.json",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-store" }
+      ]
+    },
+    {
+      "source": "/intros/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=3600" }
+      ]
+    }
+  ]
+}
