@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>School Intro Merger — BoardPrep 360 Studio</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="bg-glow bg-glow-1"></div>
+  <div class="bg-glow bg-glow-2"></div>
+
+  <main class="container">
+    <header class="hero">
+      <div class="badge">
+        <span class="dot"></span>
+        Multi-School Intro Studio · Same-Quality Export
+      </div>
+      <h1>School Intro Video Merger</h1>
+      <p class="subtitle">
+        Choose which school's intro video to place in front, upload your video, and download the full combined video in the same quality.
+      </p>
+    </header>
+
+    <!-- Step 1: School Selection -->
+    <section class="card school-section">
+      <div class="school-header">
+        <div>
+          <span class="pill pill-accent">Step 1 · Select School</span>
+          <h2>Which school intro do you want to merge?</h2>
+          <p class="muted">
+            Click a school below. Each school reads its intro video from its own folder inside <code>intros/</code>.
+          </p>
+        </div>
+
+        <div class="school-toolbar">
+          <input
+            type="search"
+            id="schoolSearch"
+            class="search-input"
+            placeholder="Search code or school..."
+            aria-label="Search schools"
+          />
+          <button type="button" class="btn-secondary" id="refreshSchoolsBtn" title="Re-scan intros folders">
+            Refresh Folders
+          </button>
+          <button type="button" class="btn-secondary" id="toggleAddSchoolBtn">
+            + Add School
+          </button>
+        </div>
+      </div>
+
+      <!-- Inline Add New School Form -->
+      <form class="add-school-form hidden" id="addSchoolForm">
+        <input type="text" id="newSchoolCode" placeholder="Code (e.g. GPS)" maxlength="20" required />
+        <input type="text" id="newSchoolName" placeholder="Full School Name (e.g. Gedee Public School)" required />
+        <button type="submit" class="btn-small-primary">Create Folder</button>
+        <button type="button" class="btn-text" id="cancelAddSchoolBtn">Cancel</button>
+      </form>
+
+      <div class="schools-grid" id="schoolsGrid" role="listbox" aria-label="Schools"></div>
+    </section>
+
+    <!-- Visual Sequence Strip -->
+    <section class="sequence-bar" aria-label="Merge sequence">
+      <div class="seq-node seq-intro" id="seqIntroNode">
+        <span class="seq-step">1</span>
+        <div>
+          <div class="seq-label">Selected School Intro</div>
+          <div class="seq-name" id="seqIntroName">Select a school above...</div>
+        </div>
+      </div>
+      <div class="seq-arrow" aria-hidden="true">→</div>
+      <div class="seq-node seq-upload" id="seqUploadNode">
+        <span class="seq-step">2</span>
+        <div>
+          <div class="seq-label">Your Uploaded Video</div>
+          <div class="seq-name" id="seqUploadName">Waiting for upload...</div>
+        </div>
+      </div>
+      <div class="seq-arrow" aria-hidden="true">→</div>
+      <div class="seq-node seq-output" id="seqOutputNode">
+        <span class="seq-step">3</span>
+        <div>
+          <div class="seq-label">Full Merged Video</div>
+          <div class="seq-name" id="seqOutputName">Same Quality MP4</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Two-Column Clips Grid -->
+    <section class="grid-two">
+      <!-- Intro Video Card -->
+      <article class="card">
+        <div class="card-header">
+          <div>
+            <span class="pill pill-accent">Clip 1 · School Intro</span>
+            <h2 id="introTitle">Select a school above</h2>
+            <p class="folder-hint" id="introFolderHint"></p>
+          </div>
+          <div class="header-actions">
+            <span class="status-chip pending" id="introStatusChip">Not Selected</span>
+            <button type="button" class="btn-text hidden" id="updateIntroBtn">Update Intro</button>
+          </div>
+        </div>
+
+        <input type="file" id="introFileInput" accept="video/*,.mp4,.mov,.mkv,.webm,.avi,.m4v" hidden />
+
+        <!-- Empty Intro Dropzone (when school folder has no video yet) -->
+        <div class="dropzone dropzone-compact hidden" id="introDropzone" tabindex="0" role="button">
+          <div class="dropzone-icon" aria-hidden="true">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="17 8 12 3 7 8" />
+              <line x1="12" y1="3" x2="12" y2="15" />
+            </svg>
+          </div>
+          <p class="dropzone-title" id="introDropTitle">No intro video in this school's folder yet</p>
+          <p class="dropzone-hint" id="introDropHint">Click or drop an intro video here to save it into this school's folder</p>
+        </div>
+
+        <!-- Intro Upload Progress -->
+        <div class="progress-panel hidden" id="introUploadProgressPanel">
+          <div class="progress-meta">
+            <span id="introUploadProgressLabel">Saving school intro...</span>
+            <strong id="introUploadProgressPct">0%</strong>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="introUploadProgressBar"></div>
+          </div>
+        </div>
+
+        <div class="video-frame hidden" id="introVideoFrame">
+          <video id="introVideo" controls preload="metadata" playsinline></video>
+        </div>
+
+        <div class="specs-grid hidden" id="introSpecs">
+          <div class="spec-item"><span>Resolution</span><strong>—</strong></div>
+          <div class="spec-item"><span>Frame Rate</span><strong>—</strong></div>
+          <div class="spec-item"><span>Duration</span><strong>—</strong></div>
+          <div class="spec-item"><span>Codec / Size</span><strong>—</strong></div>
+        </div>
+
+        <div class="alert alert-error hidden" id="introError"></div>
+      </article>
+
+      <!-- Upload Video Card -->
+      <article class="card">
+        <div class="card-header">
+          <div>
+            <span class="pill pill-secondary">Clip 2 · Your Video</span>
+            <h2 id="uploadTitle">Upload Your Video</h2>
+          </div>
+          <button type="button" class="btn-text hidden" id="changeVideoBtn">Change Video</button>
+        </div>
+
+        <!-- Dropzone -->
+        <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Upload video file">
+          <input type="file" id="fileInput" accept="video/*,.mp4,.mov,.mkv,.webm,.avi,.m4v" hidden />
+          <div class="dropzone-icon" aria-hidden="true">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="17 8 12 3 7 8" />
+              <line x1="12" y1="3" x2="12" y2="15" />
+            </svg>
+          </div>
+          <p class="dropzone-title">Drag &amp; drop your video here</p>
+          <p class="dropzone-hint">or click to browse · MP4, MOV, MKV, WebM, AVI</p>
+        </div>
+
+        <!-- Upload Progress -->
+        <div class="progress-panel hidden" id="uploadProgressPanel">
+          <div class="progress-meta">
+            <span id="uploadProgressLabel">Uploading video...</span>
+            <strong id="uploadProgressPct">0%</strong>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="uploadProgressBar"></div>
+          </div>
+        </div>
+
+        <!-- Uploaded Preview -->
+        <div class="video-frame hidden" id="uploadVideoFrame">
+          <video id="uploadVideo" controls preload="metadata" playsinline></video>
+        </div>
+
+        <div class="specs-grid hidden" id="uploadSpecs">
+          <div class="spec-item"><span>Resolution</span><strong>—</strong></div>
+          <div class="spec-item"><span>Frame Rate</span><strong>—</strong></div>
+          <div class="spec-item"><span>Duration</span><strong>—</strong></div>
+          <div class="spec-item"><span>Codec / Size</span><strong>—</strong></div>
+        </div>
+
+        <div class="alert alert-error hidden" id="uploadError"></div>
+      </article>
+    </section>
+
+    <!-- Merge & Download Card -->
+    <section class="card action-card">
+      <div class="action-top">
+        <div>
+          <h3>Step 3 · Merge &amp; Generate Full Video</h3>
+          <p class="muted" id="mergeHintText">
+            Select a school intro and upload your video to generate the full same-quality MP4.
+          </p>
+        </div>
+
+        <div class="quality-toggle" role="radiogroup" aria-label="Quality mode">
+          <label class="radio-pill">
+            <input type="radio" name="qualityMode" value="auto" checked />
+            <span>Same Quality (Auto)</span>
+          </label>
+          <label class="radio-pill">
+            <input type="radio" name="qualityMode" value="reencode" />
+            <span>Universal MP4 (CRF 14)</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="action-buttons">
+        <button type="button" class="btn-primary" id="mergeBtn" disabled>
+          <span id="mergeBtnText">Merge Intro + Video</span>
+        </button>
+      </div>
+
+      <!-- Merge Progress -->
+      <div class="progress-panel hidden" id="mergeProgressPanel">
+        <div class="progress-meta">
+          <span id="mergeStageLabel">Preparing...</span>
+          <strong id="mergeProgressPct">0%</strong>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill progress-accent" id="mergeProgressBar"></div>
+        </div>
+      </div>
+
+      <div class="alert alert-error hidden" id="mergeError"></div>
+
+      <!-- Output Result -->
+      <div class="result-panel hidden" id="resultPanel">
+        <div class="result-header">
+          <div>
+            <span class="pill pill-success">Ready for Download</span>
+            <h3 id="outputFilenameHeading">Merged Video</h3>
+            <p class="muted" id="methodUsedText"></p>
+          </div>
+          <a id="downloadBtn" class="btn-download" href="#" download>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" y1="15" x2="12" y2="3" />
+            </svg>
+            <span>Download Same-Quality Video</span>
+          </a>
+        </div>
+
+        <div class="video-frame result-video-frame">
+          <video id="outputVideo" controls preload="metadata" playsinline></video>
+        </div>
+
+        <div class="specs-grid" id="outputSpecs">
+          <div class="spec-item"><span>Resolution</span><strong>—</strong></div>
+          <div class="spec-item"><span>Frame Rate</span><strong>—</strong></div>
+          <div class="spec-item"><span>Total Duration</span><strong>—</strong></div>
+          <div class="spec-item"><span>Codec / Size</span><strong>—</strong></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>

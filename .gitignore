@@ -1,0 +1,8 @@
+uploads/*
+!uploads/.gitkeep
+outputs/*
+!outputs/.gitkeep
+/*.mp4
+*.log
+.DS_Store
+Thumbs.db
