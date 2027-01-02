@@ -349,6 +349,41 @@
         }
       },
       "previewUrl": "/intros/10_TNA%20-%20The%20Navodaya%20Academy/Navodaya_Every_Child_HD.mp4"
+    },
+    {
+      "id": "MTFfU1NWIC0gU3JpIFNhbmthcmEgVmlkeWFsYXlhYSBTZW5pb3IgU2Vjb25kYXJ5IFNjaG9vbA",
+      "code": "SSV",
+      "name": "Sri Sankara Vidyalayaa Senior Secondary School",
+      "folderName": "11_SSV - Sri Sankara Vidyalayaa Senior Secondary School",
+      "relativeFolder": "public/intros/11_SSV - Sri Sankara Vidyalayaa Senior Secondary School",
+      "hasVideo": true,
+      "introFilename": "Sri_Sankara_Vidyalayaa_Every_Child_HD.mp4",
+      "info": {
+        "duration": 10,
+        "size": 10444422,
+        "bitRate": 8355537,
+        "formatName": "mov,mp4,m4a,3gp,3g2,mj2",
+        "video": {
+          "codec": "h264",
+          "profile": "High",
+          "width": 1920,
+          "height": 1080,
+          "pixFmt": "yuv420p",
+          "fps": 24,
+          "fpsRaw": "24/1",
+          "bitRate": 8098796,
+          "sar": "1:1"
+        },
+        "audio": {
+          "codec": "aac",
+          "profile": "LC",
+          "sampleRate": 48000,
+          "channels": 2,
+          "channelLayout": "stereo",
+          "bitRate": 249494
+        }
+      },
+      "previewUrl": "/intros/11_SSV%20-%20Sri%20Sankara%20Vidyalayaa%20Senior%20Secondary%20School/Sri_Sankara_Vidyalayaa_Every_Child_HD.mp4"
     }
   ]
 }
